@@ -10,7 +10,7 @@ function createLedger(directory,{mode,slot=null,clock=()=>Date.now()}={}){
  return {record,file,event(type,data={}){record.events.push({at:new Date(clock()).toISOString(),type,...data});},
   order(order,calls=[],elapsed_ms=0){record.orders.push({...order,elapsed_ms,stages:calls.map(c=>({operation:c.op,elapsed_ms:c.ms,ok:c.ok}))});},
   finish(result,error=null){record.finished_at=new Date(clock()).toISOString();record.elapsed_ms=Math.max(0,clock()-started);
-   record.status=error?'failed':result?.invoice_transmission?.status==='failed'||result?.invoice_transmission?.invoices?.some(i=>i.status!=='authorized'&&i.status!=='not_pending')||result?.orders?.some(o=>/uncertain/.test(o.status))?'attention_required':result?.circuit_breaker?.triggered?'limited':'completed';
+   record.status=error?'failed':['failed','partial'].includes(result?.invoice_transmission?.status)||result?.invoice_transmission?.invoices?.some(i=>i.status!=='authorized'&&i.status!=='not_pending')||result?.orders?.some(o=>/uncertain/.test(o.status))?'attention_required':result?.circuit_breaker?.triggered?'limited':'completed';
    record.error=error?.message||null;record.metrics=result?.metrics||null;record.executive_summary=result?.executive_summary||null;save();return record;}};
 }
 function executiveSummary(result,apiMetrics=[],extra={}){

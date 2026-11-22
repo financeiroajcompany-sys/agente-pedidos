@@ -160,3 +160,42 @@ test('bridge permits existing invoice transmission in scheduled or on-demand mod
  await assert.rejects(run('plan','mcp__marketplace_connect__bling_send_invoice',{id:'1',bling_account_id:'90000000001'}),/transmissao_nfe_nao_permitida/);
  await assert.rejects(run('scheduled-apply','mcp__marketplace_connect__raw_read',{marketplace:'bling',method:'GET',path:'/nfe?tipo=0&situacao=1'}),/consulta_nfe_nao_permitida/);
 });
+
+test('partial invoice queue resumes same day without rereading checked rows',async t=>{
+ const s=setup(t);
+ for(let id=1;id<=21;id++)s.add(id);
+ assert.equal((await s.run()).status,'partial');
+ const before=s.calls.length;
+ const resumed=await s.run(noon+80*60000);
+ assert.equal(resumed.status,'completed');
+ assert.deepEqual(resumed.invoices.map(invoice=>invoice.id),[21]);
+ assert.deepEqual(s.calls.slice(before),['account','list','get:21','send:21','get:21']);
+ assert.equal((await s.run(noon+140*60000)).status,'already_checked');
+});
+
+test('failed invoice read retries later the same day and other notes advance',async t=>{
+ const s=setup(t);s.add(1);s.add(2);
+ const read=s.api.getInvoice;let unavailable=true;
+ s.api.getInvoice=async id=>{
+  if(id===1&&unavailable){unavailable=false;throw Error('mock read failure');}
+  return read(id);
+ };
+ const first=await s.run();
+ assert.equal(first.status,'partial');assert.equal(first.backlog_remaining,1);
+ assert.equal(first.invoices[0].status,'read_failed');assert.equal(first.invoices[1].status,'authorized');
+ const next=await s.run(noon+80*60000);
+ assert.deepEqual(next.invoices.map(invoice=>invoice.id),[1]);
+ assert.deepEqual(s.calls.filter(call=>call.startsWith('send:')),['send:2','send:1']);
+});
+
+test('failed post-send confirmation resumes through read only in the same day',async t=>{
+ const s=setup(t);s.add();
+ const read=s.api.getInvoice;let reads=0;
+ s.api.getInvoice=async id=>{if(++reads===2)throw Error('mock confirmation failure');return read(id);};
+ const first=await s.run();
+ assert.equal(first.status,'partial');assert.equal(first.invoices[0].status,'send_uncertain');
+ s.rows.length=0;
+ const next=await s.run(noon+80*60000);
+ assert.equal(next.invoices[0].status,'authorized');
+ assert.equal(s.calls.filter(call=>call==='send:1').length,1);
+});
