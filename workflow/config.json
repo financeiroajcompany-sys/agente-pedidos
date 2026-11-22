@@ -1,0 +1,19 @@
+{
+  "version": "synthetic",
+  "account_id": "90000000001",
+  "open_status": {"id": 6,"native_value": 0,"verified": false},
+  "write_route": {"verified": false,"account_count": 1,"cache_ttl_ms": 1800000},
+  "stock": {"deposit_id": 90000000002,"reservation_policy_verified": false,"reserves_on_update": false},
+  "invoice": {"generate_after_edit": false,"stock_drop_on_generation_verified": false},
+  "invoice_transmission": {
+    "enabled": true,
+    "start_date": "2026-11-04",
+    "time_zone": "America/Sao_Paulo",
+    "daily_time": "12:50",
+    "max_invoices_per_run": 20,
+    "max_list_pages": 10,
+    "ignored_ids": [777001,777002]
+  },
+  "automatic": {"max_orders_per_run": 60,"max_remote_writes_per_run": 120,"max_reconciliations_per_run": 10},
+  "max_list_pages": 100
+}
