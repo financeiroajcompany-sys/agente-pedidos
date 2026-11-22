@@ -1,0 +1,10 @@
+node_modules/
+workflow/state/
+workflow/last_*.json
+*.log
+*.xml
+*.zip
+*.xlsx
+*.csv
+.env
+.env.*
